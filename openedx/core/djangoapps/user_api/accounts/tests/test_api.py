@@ -14,7 +14,7 @@ from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import User  # lint-amnesty, pylint: disable=imported-auth-user
 from django.http import HttpResponse
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.client import RequestFactory
 from django.urls import reverse
 from zoneinfo import ZoneInfo
@@ -395,6 +395,7 @@ class TestAccountApi(UserSettingsEventTestMixin, EmailTemplateTagMixin, CreateAc
             updated_meta = user_profile.get_meta()
             self.assertEqual(meta, updated_meta)
 
+    @override_settings(REQUIRE_ID_VERIFICATION_FOR_NAME_CHANGE=True)
     @patch('edx_name_affirmation.name_change_validator.NameChangeValidator.validate', Mock(return_value=False))
     @patch('openedx.core.djangoapps.user_api.accounts.api.get_certificates_for_user',
            Mock(return_value=[{'status': CertificateStatuses.downloadable}]))
@@ -414,6 +415,21 @@ class TestAccountApi(UserSettingsEventTestMixin, EmailTemplateTagMixin, CreateAc
         account_settings = get_account_settings(self.default_request)[0]
         assert account_settings['name'] != 'New Name'
 
+    @patch('edx_name_affirmation.name_change_validator.NameChangeValidator.validate', Mock(return_value=False))
+    @patch('openedx.core.djangoapps.user_api.accounts.api.get_certificates_for_user',
+           Mock(return_value=[{'status': CertificateStatuses.downloadable}]))
+    @patch('openedx.core.djangoapps.user_api.accounts.api.get_verified_enrollments',
+           Mock(return_value=[{'name': 'Bob'}]))
+    def test_name_update_skips_idv_by_default(self):
+        """
+        WeBuddhist Academy: a name change that upstream would block for ID verification is saved by default.
+        """
+        update_account_settings(self.user, {'name': 'New Name'})
+
+        account_settings = get_account_settings(self.default_request)[0]
+        assert account_settings['name'] == 'New Name'
+
+    @override_settings(REQUIRE_ID_VERIFICATION_FOR_NAME_CHANGE=True)
     @patch('edx_name_affirmation.name_change_validator.NameChangeValidator', Mock())
     @patch('edx_name_affirmation.name_change_validator.NameChangeValidator.validate', Mock(return_value=True))
     @ddt.data(
