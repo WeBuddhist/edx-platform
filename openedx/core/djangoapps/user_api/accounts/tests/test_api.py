@@ -422,7 +422,7 @@ class TestAccountApi(UserSettingsEventTestMixin, EmailTemplateTagMixin, CreateAc
            Mock(return_value=[{'name': 'Bob'}]))
     def test_name_update_skips_idv_by_default(self):
         """
-        Sherab: a name change that upstream would block for ID verification is saved by default.
+        WeBuddhist Academy: a name change that upstream would block for ID verification is saved by default.
         """
         update_account_settings(self.user, {'name': 'New Name'})
 
