@@ -291,6 +291,11 @@ def _does_name_change_require_verification(user_profile, old_name, new_name):
     """
     If name change requires ID verification, do not update it through this API.
     """
+    # WeBuddhist Academy: no ID verification.
+    # Set REQUIRE_ID_VERIFICATION_FOR_NAME_CHANGE = True to restore upstream behaviour.
+    if not getattr(settings, 'REQUIRE_ID_VERIFICATION_FOR_NAME_CHANGE', False):
+        return False
+
     if not name_affirmation_installed:
         return False
 
